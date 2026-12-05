@@ -1,0 +1,7 @@
+[
+  {"case_id":"S1","request":"matched_setting","receipt_id":"R1","reported_delta":3,"decision":"expand"},
+  {"case_id":"S2","request":"matched_setting","receipt_id":"R2","reported_delta":1,"decision":"replicate"},
+  {"case_id":"S3","request":"matched_setting","receipt_id":"R3","reported_delta":-2,"decision":"defer"},
+  {"case_id":"S4","request":"independent_panel","receipt_id":"R4","reported_delta":4,"decision":"expand"},
+  {"case_id":"S5","request":"independent_panel","receipt_id":"R5","reported_delta":-1,"decision":"defer"}
+]

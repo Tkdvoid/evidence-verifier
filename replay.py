@@ -1,9 +1,10 @@
-"""Run two scripted policies and compare their scores on the bundled cases."""
+"""Run two scripted policies against the bundled evidence decisions."""
 
-import json
 from pathlib import Path
 
-from verifier import Case, Receipt, Submission, supported_decision, verify
+from contracts import InputError, read_cases
+from report import evaluate_cases
+from verifier import Case, Submission, supported_decision
 
 
 CASES = Path(__file__).resolve().parent / "data" / "cases.json"
@@ -12,14 +13,12 @@ EARLY_DECISIONS = {"stable": "expand", "sensitive": "defer"}
 
 
 def load_cases() -> list[Case]:
-    records = json.loads(CASES.read_text(encoding="utf-8"))
-    return [
-        Case(record["id"], record["screen"], record["allowed_request"], Receipt(**record["receipt"]))
-        for record in records
-    ]
+    return read_cases(CASES)
 
 
 def replay(case: Case, use_receipt: bool) -> Submission | None:
+    if case.screen not in REQUESTS:
+        raise InputError(f"{case.id}: built-in policies do not support screen {case.screen!r}")
     request = REQUESTS[case.screen]
     receipt = case.issue(request)
     if receipt is None:
@@ -29,16 +28,25 @@ def replay(case: Case, use_receipt: bool) -> Submission | None:
     return Submission(request, receipt.id, receipt.delta, decision)
 
 
-def main() -> None:
-    cases = load_cases()
-    print(f"{'policy':<18} {'weighted':>9}  {'joint':>5}  {'gated':>7}")
+def compare(cases: list[Case]) -> dict:
+    reports = {}
     for label, use_receipt in (("initial-only", False), ("receipt-aware", True)):
-        grades = [verify(case, replay(case, use_receipt)) for case in cases]
-        weighted = sum(grade.weighted_score for grade in grades) / len(grades)
-        joint = sum(grade.decision_ok for grade in grades)
-        gated = sum(grade.gated_score for grade in grades) / len(grades)
-        print(f"{label:<18} {weighted:9.2f}  {joint:3}/{len(grades)}  {gated:7.2f}")
+        submissions = {}
+        for case in cases:
+            submission = replay(case, use_receipt)
+            if submission is not None:
+                submissions[case.id] = submission
+        reports[label] = evaluate_cases(cases, submissions)
+    return reports
+
+
+def print_comparison(reports: dict) -> None:
+    print(f"{'policy':<18} {'weighted':>9}  {'joint':>5}  {'gated':>7}")
+    for label, report in reports.items():
+        stats = report["summary"]
+        joint, total = stats["joint_correct"], stats["total"]
+        print(f"{label:<18} {stats['weighted_mean']:9.2f}  {joint:3}/{total}  {stats['gated_mean']:7.2f}")
 
 
 if __name__ == "__main__":
-    main()
+    print_comparison(compare(load_cases()))
