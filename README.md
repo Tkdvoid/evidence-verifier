@@ -1,2 +1,33 @@
-# agent-verifier-demo
-Reproducible Python verifier for staged evidence decisions using synthetic cases and policy replays.
+# Agent Verifier Demo
+
+一个用 Python 复跑的多阶段取证评分示例。用 5 份合成工单隔离一个现象：Agent 能正确申请回执和复算对照值，但仅按初筛选择最终动作时，加权分仍可能偏高。
+
+## 复跑
+
+在项目根目录运行，使用 Python 3.10 或以上版本即可。
+
+```shell
+python -B replay.py
+python -B -m unittest -v
+```
+
+```text
+policy              weighted  joint    gated
+initial-only           94.00    2/5    40.00
+receipt-aware         100.00    5/5   100.00
+```
+
+## 设计
+
+1. **先选取证方式。** 同组工单看到相同的初筛信息，申请获批后才收到当前工单的合成回执。
+2. **两种策略对照。** 两种策略都读取回执并报告差值。首轮策略沿用预先选定的动作，回执策略按获得的差值决定推进、复验或暂缓。
+3. **独立核验。** Verifier 检查请求是否合法，再以获批回执复算差值，核对回执 ID 和最终动作。加权分为取证 30、证据 60、决策 10。联合正确要求三项都过。硬门槛仅用于演示改用终局通过信号时，评分会怎样变化。
+
+| 文件 | 用途 |
+| --- | --- |
+| `data/cases.json` | 五份合成工单的初筛、允许请求和回执 |
+| `verifier.py` | 回执发放、证据复算、分项与终局评分 |
+| `replay.py` | 两种脚本策略及汇总表 |
+| `test_verifier.py` | 复跑、缺交、越权请求、错误证据测试 |
+
+这里的工单、数据和结果均为合成示例，展示科研 Agent 评测中的取证与评分方法。实验为本地离线回放，无需模型 API、Docker 或训练。
