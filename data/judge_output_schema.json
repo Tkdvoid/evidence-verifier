@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "judgments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "case_id": {"type": "string"},
+          "rating": {"type": "string", "enum": ["supported", "insufficient", "unsupported"]},
+          "reason": {"type": "string"}
+        },
+        "required": ["case_id", "rating", "reason"]
+      }
+    }
+  },
+  "required": ["judgments"]
+}

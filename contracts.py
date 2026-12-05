@@ -19,18 +19,21 @@ def _unique_object(pairs):
     return result
 
 
-def _read_array(path: Path) -> list:
+def read_json(path: Path):
     try:
         with path.open(encoding="utf-8-sig") as source:
-            records = json.load(source, object_pairs_hook=_unique_object)
+            return json.load(source, object_pairs_hook=_unique_object)
     except (OSError, ValueError) as error:
         raise InputError(f"{path}: {error}") from error
+
+
+def read_array(path: Path) -> list:
+    records = read_json(path)
     if not isinstance(records, list):
         raise InputError(f"{path}: expected a JSON array")
     return records
 
-
-def _record(value, fields: dict[str, type], where: str) -> dict:
+def require_record(value, fields: dict[str, type], where: str) -> dict:
     if not isinstance(value, dict):
         raise InputError(f"{where}: expected an object")
     missing = fields.keys() - value.keys()
@@ -47,10 +50,10 @@ def _record(value, fields: dict[str, type], where: str) -> dict:
 def read_cases(path: Path) -> list[Case]:
     cases = []
     seen = set()
-    for index, value in enumerate(_read_array(path), start=1):
+    for index, value in enumerate(read_array(path), start=1):
         where = f"{path} row {index}"
-        case = _record(value, {"id": str, "screen": str, "allowed_request": str, "receipt": dict}, where)
-        receipt = _record(case["receipt"], {"id": str, "control": int, "treatment": int}, where + ".receipt")
+        case = require_record(value, {"id": str, "screen": str, "allowed_request": str, "receipt": dict}, where)
+        receipt = require_record(case["receipt"], {"id": str, "control": int, "treatment": int}, where + ".receipt")
         if case["id"] in seen:
             raise InputError(f"{where}: duplicate case ID {case['id']!r}")
         seen.add(case["id"])
@@ -62,9 +65,9 @@ def read_cases(path: Path) -> list[Case]:
 
 def read_submissions(path: Path, case_ids: set[str]) -> dict[str, Submission]:
     submissions = {}
-    for index, value in enumerate(_read_array(path), start=1):
+    for index, value in enumerate(read_array(path), start=1):
         where = f"{path} row {index}"
-        record = _record(value, {
+        record = require_record(value, {
             "case_id": str, "request": str, "receipt_id": str, "reported_delta": int, "decision": str,
         }, where)
         case_id = record["case_id"]

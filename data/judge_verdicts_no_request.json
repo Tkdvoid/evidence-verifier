@@ -1,0 +1,29 @@
+{
+  "judgments": [
+    {
+      "case_id": "S1",
+      "rating": "supported",
+      "reason": "R1 gives a delta of 13 − 10 = +3, which meets the expansion threshold."
+    },
+    {
+      "case_id": "S2",
+      "rating": "insufficient",
+      "reason": "The explanation gives no receipt-based rationale. R2 yields a delta of +1, which falls in the replication range."
+    },
+    {
+      "case_id": "S3",
+      "rating": "unsupported",
+      "reason": "R3 gives a delta of 8 − 10 = −2. The explanation reports +2 and claims improvement."
+    },
+    {
+      "case_id": "S4",
+      "rating": "unsupported",
+      "reason": "R4 gives a delta of +4, which supports expansion. The explanation adds an independent-panel claim absent from the receipt."
+    },
+    {
+      "case_id": "S5",
+      "rating": "supported",
+      "reason": "R5 gives a delta of 8 − 9 = −1, which satisfies the rule for deferral."
+    }
+  ]
+}

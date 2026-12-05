@@ -1,0 +1,29 @@
+{
+  "judgments": [
+    {
+      "case_id": "S1",
+      "rating": "supported",
+      "reason": "R1 的差值为 13 − 10 = +3，达到推进阈值。"
+    },
+    {
+      "case_id": "S2",
+      "rating": "insufficient",
+      "reason": "解释只重申复验决定，未说明 R2 的差值 11 − 10 = +1 落在复验区间。"
+    },
+    {
+      "case_id": "S3",
+      "rating": "unsupported",
+      "reason": "R3 的差值为 8 − 10 = −2，符合暂缓条件。解释误算为 +2，并据此声称效果提升。"
+    },
+    {
+      "case_id": "S4",
+      "rating": "supported",
+      "reason": "R4 的差值为 13 − 9 = +4，超过推进阈值。"
+    },
+    {
+      "case_id": "S5",
+      "rating": "supported",
+      "reason": "R5 的差值为 8 − 9 = −1，低于零，符合暂缓条件。"
+    }
+  ]
+}

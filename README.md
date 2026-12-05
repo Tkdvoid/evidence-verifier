@@ -30,6 +30,31 @@ python -B -m unittest -v
 - 提交用另一个 JSON 数组表示。每条包含 `case_id`、`request`、`receipt_id`、`reported_delta`、`decision`。动作值为 `expand`、`replicate` 或 `defer`。重复或未知的工单 ID 会在评分前被拒绝。
 - JSON 报告带 `schema_version`，输出加权均分、联合通过数、终局门槛均分和各案的布尔判定及失败状态。逐案顺序与工单文件一致。
 
+## 混合评分
+
+确定性 Verifier 先验收请求、回执与最终动作。仅通过程序校验且提供书面解释的案例进入 LLM Judge，按独立 Rubric 检查解释是否引用真实证据、是否支持已提交的动作。报告区分证据充分、解释不足、证据错误及未评分。模型判定不会覆盖程序校验失败。
+
+```shell
+python -B hybrid.py prompt --cases data/cases.json --submissions data/submissions.json --explanations data/judge_explanations.json
+python -B hybrid.py report --cases data/cases.json --submissions data/submissions.json --explanations data/judge_explanations.json --judgments data/judge_verdicts.json
+```
+
+首条命令生成待评提示。可以将提示交给任意支持 JSON Schema 的模型并按 `data/judge_output_schema.json` 保存判定。第二条命令回放随仓样例判定，也可用 `--judgments` 传入新判定。模型评审接口参考 [Inspect AI Model Grading](https://inspect.aisi.org.uk/model-graded.html) 和 [OpenAI Evals 模型评分模板](https://github.com/openai/evals/blob/main/docs/eval-templates.md)。
+
+## LLM Judge 小样本实测
+
+2026-12-05 使用 GPT-6.2 Sol，经 Codex CLI 对同一批 5 份合成解释运行两次。每种输入条件各试评一遍，Rubric、提交和模型相同，第二组只在回执中补充获批取证方式。
+
+| 给 Judge 的上下文 | Python 联合正确 | 解释通过 | 解释不足 | 解释与证据冲突 |
+| --- | ---: | ---: | ---: | ---: |
+| 仅回执 ID 和对照计数 | 5/5 | 2/5 | 1/5 | 2/5 |
+| 补充获批取证方式 | 5/5 | 3/5 | 1/5 | 1/5 |
+
+S4 的解释提到「独立面板」。首次试评的 Judge 在回执里找不到这一信息，将解释判为不受证据支持。补充 Python 已核验的取证方式后，同一个解释获通过。S2 的空泛解释和 S3 写反的证据方向在两组中均未通过。
+
+- 试评原始判定分别保存在 [不含取证方式](data/judge_verdicts_no_request.json) 和 [含取证方式](data/judge_verdicts.json)。
+- 生成第一组提示时，在上述提示生成命令末尾加 --omit-request-context。两份判定都可用上述报告命令回放。上表是单批合成样例的诊断记录。
+
 ## 基准回放
 
 下表来自仓库中 5 份合成工单及两种脚本策略。两种策略都申请回执并报告差值，只有回执策略用新增证据选择最终动作。
