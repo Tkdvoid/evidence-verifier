@@ -25,6 +25,19 @@ class EvaluationTests(unittest.TestCase):
         self.assertEqual(report["summary"]["weighted_mean"], 100)
         self.assertEqual({row["status"] for row in report["cases"]}, {"passed"})
 
+    def test_shuffled_submissions_preserve_full_credit(self):
+        cases = load_cases()
+        case_ids = {case.id for case in cases}
+        records = json.loads(FIXTURES.read_text(encoding="utf-8"))
+        shuffled = [records[index] for index in (2, 0, 4, 1, 3)]
+        expected = evaluate_cases(cases, read_submissions(FIXTURES, case_ids))
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "shuffled-submissions.json"
+            path.write_text(json.dumps(shuffled), encoding="utf-8")
+            actual = evaluate_cases(cases, read_submissions(path, case_ids))
+        self.assertEqual(actual, expected)
+        self.assertEqual(actual["summary"]["weighted_mean"], 100)
+
     def test_require_all_fails_when_a_case_is_missing(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp) / "submissions.json"
